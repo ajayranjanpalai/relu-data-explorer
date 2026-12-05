@@ -9,11 +9,11 @@ Supports Supabase (via SUPABASE_URL + SUPABASE_KEY env vars) with automatic
 fallback to the bundled cleaned CSV files.
 """
 
+import csv
 import os
 from pathlib import Path
 from typing import Any, Dict, List
 
-import pandas as pd
 import requests
 from flask import Flask, jsonify, render_template, request
 
@@ -40,12 +40,13 @@ def fetch_from_supabase(table_name: str) -> List[Dict[str, Any]]:
 
 
 def load_csv_records(filename: str) -> List[Dict[str, Any]]:
-    """Load cleaned CSV from bonus_app/data or parent workspace."""
+    """Load cleaned CSV from bonus_app/data or parent workspace using stdlib csv."""
     path = DATA_DIR / filename
     if not path.exists():
         path = BASE_DIR.parent / filename
-    df = pd.read_csv(path).fillna("Not Listed")
-    return df.to_dict(orient="records")
+    with open(path, mode="r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        return [{k: (v if v not in (None, "") else "Not Listed") for k, v in row.items()} for row in reader]
 
 
 def get_datasets() -> Dict[str, Any]:
